@@ -202,6 +202,30 @@ func Run() {
 				},
 			},
 			{
+				Name:  "backup",
+				Usage: "encrypt the keychain into the backup git repo (requires 2FA_PASS)",
+				Action: func(_ *cli.Context) error {
+					if err := backupKeychain(os.Stdout); err != nil {
+						return cli.Exit(fmt.Sprintf("backup: %v", err), 1)
+					}
+					return nil
+				},
+			},
+			{
+				Name:      "restore",
+				Usage:     "restore the keychain from a backup (latest by default; requires 2FA_PASS)",
+				ArgsUsage: "[snapshot]",
+				Action: func(c *cli.Context) error {
+					if c.NArg() > 1 {
+						return cli.Exit("usage: 2fa restore [snapshot]", 2)
+					}
+					if err := restoreKeychain(c.Args().First(), os.Stdin, os.Stdout); err != nil {
+						return cli.Exit(fmt.Sprintf("restore: %v", err), 1)
+					}
+					return nil
+				},
+			},
+			{
 				Name:      "delete",
 				Usage:     "delete a key",
 				ArgsUsage: "<name>",
