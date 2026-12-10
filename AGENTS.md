@@ -127,6 +127,16 @@ GoReleaser config in `.goreleaser.yaml`.
 - The output format is raw keychain lines — no header, no metadata
 - Used for migrating between machines or backup/restore
 
+## Backup / Restore (`backup` / `restore`)
+
+- `2fa backup` snapshots the decrypted keychain as `keychain-<UTC>.enc` (always encrypted) into a git repo at
+  `$XDG_DATA_HOME/2fa/backup`. It refuses to run without `2FA_PASS`. It skips the snapshot when the content matches
+  the latest one, then commits and pushes if an `origin` remote exists.
+- `2fa restore [snapshot]` decrypts the latest (or named) snapshot, asks for `yes`, keeps the previous file as
+  `keychain.pre-restore`, then writes the restored keychain encrypted.
+- Logic lives in `internal/app/backup.go`; git is driven through `runGit` (shell-out, no Go git library).
+- Tests in `internal/app/backup_test.go` use a real `git` and skip if it is absent.
+
 ## Encryption Layer
 
 - `encryptData` / `decryptData` — callers in `readKeychain` and `writeFile`

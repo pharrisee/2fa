@@ -55,6 +55,8 @@ Then add a key and get a code:
 | `2fa all` | Print codes for all time-based keys |
 | `2fa export` | Print decrypted keychain to stdout |
 | `2fa import` | Read keychain from stdin and write to file |
+| `2fa backup` | Encrypt a snapshot of the keychain into the backup git repo (needs `2FA_PASS`) |
+| `2fa restore [snapshot]` | Restore the latest (or named) snapshot after confirmation (needs `2FA_PASS`) |
 | `2fa validate` | Check keychain file integrity |
 | `2fa version` | Print version |
 
@@ -210,6 +212,39 @@ $ 2fa github
 ```
 
 That's it. The code is in your clipboard and on your screen.
+
+---
+
+## Backup and restore
+
+`2fa backup` encrypts the keychain (AES-256-GCM, Argon2id, as above) into a timestamped
+`keychain-YYYYMMDD-HHMMSS.enc` file in a git repository at
+`$XDG_DATA_HOME/2fa/backup` (default `~/.local/share/2fa/backup`). It requires `2FA_PASS`,
+so plaintext never leaves the machine. If the keychain matches the latest snapshot, nothing
+is written.
+
+One-time setup, using a private GitHub repo:
+
+```bash
+gh repo create 2fa-backup --private
+git init -b main ~/.local/share/2fa/backup      # or let `2fa backup` create it
+git -C ~/.local/share/2fa/backup remote add origin git@github.com:<you>/2fa-backup.git
+```
+
+Then:
+
+```bash
+2fa backup                 # snapshot, commit, and push if a remote is set
+2fa restore                # restore the latest snapshot (asks for "yes")
+2fa restore keychain-20260102-030405.enc   # restore a specific snapshot
+```
+
+On a new machine, clone the repo first (`git clone <url> ~/.local/share/2fa/backup`),
+then run `2fa restore` with the same `2FA_PASS`.
+
+`restore` keeps the previous keychain as `keychain.pre-restore` in the config directory.
+HOTP counters come back as they were at snapshot time, so resync any HOTP service you used
+after that snapshot. Git history keeps every snapshot; nothing is pruned automatically.
 
 ---
 
