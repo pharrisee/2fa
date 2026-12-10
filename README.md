@@ -55,6 +55,7 @@ Then add a key and get a code:
 | `2fa all` | Print codes for all time-based keys |
 | `2fa export` | Print decrypted keychain to stdout |
 | `2fa import` | Read keychain from stdin and write to file |
+| `2fa encrypt` | Encrypt the plaintext keychain in place (needs `2FA_PASS`) |
 | `2fa backup` | Encrypt a snapshot of the keychain into the backup git repo (needs `2FA_PASS`) |
 | `2fa restore [snapshot]` | Restore the latest (or named) snapshot after confirmation (needs `2FA_PASS`) |
 | `2fa validate` | Check keychain file integrity |
@@ -161,7 +162,8 @@ backward compatible.
 
 If the file is encrypted but `2FA_PASS` is unset, 2fa errors out with a
 helpful message. If the file is plaintext and `2FA_PASS` is set, it's
-upgraded to encrypted on the next write.
+upgraded to encrypted on the next write. To encrypt immediately without
+changing any key, run `2fa encrypt` (already-encrypted files are left alone).
 
 ---
 

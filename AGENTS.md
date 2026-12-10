@@ -145,6 +145,8 @@ GoReleaser config in `.goreleaser.yaml`.
 - Cached in `cachedKey` package var to avoid re-derivation per-invocation
 - `deriveKey` caches the derived key; invalidate if salt changes (currently salt is
   always fresh per encrypt, so cachedKey is only hit for decrypt-then-encrypt flows)
+- `2fa encrypt` → `encryptFile` in `keychain.go`: in-place upgrade of a plaintext keychain.
+  No-op if the header is already present. Requires `2FA_PASS`.
 
 ## Known Quirks
 
