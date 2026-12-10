@@ -117,6 +117,69 @@ func TestMenuVisible_NoFilter(t *testing.T) {
 	}
 }
 
+func TestMenuUpdate_DownWrapsToTop(t *testing.T) {
+	m := menuModel{
+		names:  []string{"a", "b"},
+		keyInf: map[string]menuKeyInfo{"a": {}, "b": {}},
+		cursor: 1,
+	}
+	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+	if got := result.(menuModel).cursor; got != 0 {
+		t.Errorf("down from last item: cursor = %d, want 0", got)
+	}
+}
+
+func TestMenuUpdate_EnterSelectsFilteredKey(t *testing.T) {
+	m := menuModel{
+		names:  []string{"github", "gitlab", "bitbucket"},
+		keyInf: map[string]menuKeyInfo{"github": {}, "gitlab": {}, "bitbucket": {}},
+		filter: []rune("bit"),
+	}
+	result, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if got := result.(menuModel).chosen; got != "bitbucket" {
+		t.Errorf("chosen = %q, want %q", got, "bitbucket")
+	}
+}
+
+func TestMenuUpdate_EnterWithNoMatchesChoosesNothing(t *testing.T) {
+	m := menuModel{
+		names:  []string{"github"},
+		keyInf: map[string]menuKeyInfo{"github": {}},
+		filter: []rune("zzz"),
+	}
+	result, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if got := result.(menuModel).chosen; got != "" {
+		t.Errorf("chosen = %q, want empty", got)
+	}
+	if cmd == nil {
+		t.Error("enter should still quit the program")
+	}
+}
+
+func TestMenuUpdate_TickSchedulesNextTick(t *testing.T) {
+	m := menuModel{names: []string{"github"}, keyInf: map[string]menuKeyInfo{"github": {}}}
+	_, cmd := m.Update(tickMsg{})
+	if cmd == nil {
+		t.Error("tick should schedule the next tick to keep the countdown running")
+	}
+}
+
+func TestMenuView_TOTPShowsCountdown(t *testing.T) {
+	m := menuModel{
+		names:  []string{"github"},
+		keyInf: map[string]menuKeyInfo{"github": {digits: 6, isHOTP: false}},
+		width:  80,
+		height: 24,
+	}
+	out := m.View()
+	if strings.Contains(out, "[HOTP]") {
+		t.Error("TOTP key should not show [HOTP]")
+	}
+	if !strings.Contains(out, "s]") {
+		t.Errorf("TOTP key should show remaining seconds, got %q", out)
+	}
+}
+
 func TestMenuUpdate_FilterTyping(t *testing.T) {
 	m := menuModel{
 		names:  []string{"alpha", "beta", "gamma"},
