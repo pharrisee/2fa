@@ -10,7 +10,8 @@ This file tells AI agents how to work on this project.
 - **Role:** Zero-frills TOTP/HOTP authenticator — a single Go binary
 - **Repository:** `github.com/pharrisee/2fa`
 - **Language:** Go 1.24.0
-- **Keychain file:** `~/.2fa` (plaintext by default, AES-256-GCM with `2FA_PASS`)
+- **Keychain file:** `$XDG_CONFIG_HOME/2fa/keychain` (default `~/.config/2fa/keychain`; plaintext by default, AES-256-GCM with `2FA_PASS`)
+- **Data dir (XDG):** `$XDG_DATA_HOME/2fa` (default `~/.local/share/2fa`), for the planned backup git clone
 
 ---
 
@@ -42,7 +43,7 @@ GoReleaser config in `.goreleaser.yaml`.
 1. **Minimalism.** Minimal dependencies, clear file boundaries. Prefer stdlib over
    external packages. The implementation is split across focused files in `internal/app/`.
 
-2. **Backward compatibility.** The `~/.2fa` file format must never break.
+2. **Backward compatibility.** The keychain file format must never break.
    Encrypted files use a magic header; unencrypted files have none.
    Both must parse correctly forever.
 

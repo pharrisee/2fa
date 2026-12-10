@@ -127,7 +127,9 @@ matches `GitHub`. If two keys differ only by case, it'll tell you.
 
 ## Keychain file
 
-The keychain lives at `$HOME/.2fa` (override with `$2FA_FILE`).
+The keychain lives at `$XDG_CONFIG_HOME/2fa/keychain` (default `~/.config/2fa/keychain`).
+Override with `$2FA_FILE`. Generated data, such as the planned backup repo, belongs in
+`$XDG_DATA_HOME/2fa` (default `~/.local/share/2fa`). Relative `XDG_*` values are ignored, as the spec requires.
 
 ### Plaintext format (default)
 
@@ -165,7 +167,7 @@ upgraded to encrypted on the next write.
 
 ```mermaid
 graph TD
-    File(("~/.2fa"))
+    File(("~/.config/2fa/keychain"))
     File -->|read / write| Keychain["Keychain (parsed)"]
     Keychain --> TOTP["TOTP\ndrift tolerance"]
     Keychain --> HOTP["HOTP\nincr counter"]
@@ -230,7 +232,7 @@ on the new machine.
 You can also just copy the raw file directly:
 
 ```bash
-scp old-machine:~/.2fa new-machine:~/.2fa
+scp old-machine:~/.config/2fa/keychain new-machine:~/.config/2fa/keychain
 ```
 
 But `export`/`import` is safer when encryption is involved — it handles
