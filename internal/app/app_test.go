@@ -168,3 +168,60 @@ func TestWriteFile_EncryptedUpgrade(t *testing.T) {
 		t.Error("file on disk should have magic header after encrypted write")
 	}
 }
+
+func TestWriteFile_PlaintextIsOwnerOnly(t *testing.T) {
+	f := filepath.Join(t.TempDir(), ".2fa")
+	if err := os.WriteFile(f, []byte("old 6 JBSWY3DP\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	data := []byte("new 6 JBSWY3DP\n")
+
+	c := &Keychain{file: f, data: data}
+	if err := c.writeFile(); err != nil {
+		t.Fatalf("writeFile: %v", err)
+	}
+
+	disk, err := os.ReadFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(disk, data) {
+		t.Errorf("disk content = %q, want %q", disk, data)
+	}
+	fi, err := os.Stat(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := fi.Mode().Perm(); perm != 0600 {
+		t.Errorf("permissions = %#o, want 0600", perm)
+	}
+}
+
+func TestWriteFile_EncryptionWithoutPassphraseKeepsOriginal(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, ".2fa")
+	original := []byte("keep 6 JBSWY3DP\n")
+	if err := os.WriteFile(f, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	c := &Keychain{file: f, data: []byte("lost 6 JBSWY3DP\n"), useEncryption: true}
+	if err := c.writeFile(); err == nil {
+		t.Fatal("expected error when encryption is enabled without a passphrase")
+	}
+
+	disk, err := os.ReadFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(disk, original) {
+		t.Errorf("original file was modified: %q", disk)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Errorf("expected no leftover temp files, found %d entries", len(entries))
+	}
+}
