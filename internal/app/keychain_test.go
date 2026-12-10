@@ -896,6 +896,35 @@ func TestKeychainPath_WithEnv(t *testing.T) {
 	}
 }
 
+func TestKeychainPath_XDGDefaults(t *testing.T) {
+	t.Setenv("2FA_FILE", "")
+
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	if got, want := keychainPath(), filepath.Join(xdg, "2fa", "keychain"); got != want {
+		t.Errorf("with XDG_CONFIG_HOME: got %q, want %q", got, want)
+	}
+
+	// A relative XDG value is invalid per the spec and must fall back to $HOME/.config.
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", "relative/dir")
+	if got, want := keychainPath(), filepath.Join(home, ".config", "2fa", "keychain"); got != want {
+		t.Errorf("with relative XDG_CONFIG_HOME: got %q, want %q", got, want)
+	}
+}
+
+func TestWriteFile_CreatesMissingConfigDir(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "2fa", "keychain")
+	c := &Keychain{file: f, data: []byte("github JBSWY3DPEHPK3PXP 6\n")}
+	if err := c.writeFile(); err != nil {
+		t.Fatalf("writeFile into missing directory: %v", err)
+	}
+	if _, err := os.Stat(f); err != nil {
+		t.Errorf("keychain not written: %v", err)
+	}
+}
+
 func TestWriteFile_EncryptedNoPassphrase(t *testing.T) {
 	c := &Keychain{useEncryption: true, passphrase: ""}
 	err := c.writeFile()

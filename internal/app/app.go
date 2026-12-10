@@ -49,15 +49,25 @@ func appVersion() string {
 	return "dev"
 }
 
-func keychainPath() string {
-	if e := os.Getenv("2FA_FILE"); e != "" {
-		return e
+// xdgDir returns the directory from envVar if it is set to an absolute path,
+// otherwise $HOME/fallback, as the XDG Base Directory spec requires.
+func xdgDir(envVar, fallback string) string {
+	if d := os.Getenv(envVar); filepath.IsAbs(d) {
+		return d
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		log.Fatalf("cannot determine home directory: %v", err)
 	}
-	return filepath.Join(home, ".2fa")
+	return filepath.Join(home, fallback)
+}
+
+// keychainPath returns $2FA_FILE if set, otherwise $XDG_CONFIG_HOME/2fa/keychain.
+func keychainPath() string {
+	if e := os.Getenv("2FA_FILE"); e != "" {
+		return e
+	}
+	return filepath.Join(xdgDir("XDG_CONFIG_HOME", ".config"), "2fa", "keychain")
 }
 
 func openKeychain() *Keychain {

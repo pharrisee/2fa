@@ -141,7 +141,11 @@ func (c *Keychain) writeFile() error {
 		}
 	}
 	// Write atomically via temp file + rename to avoid partial writes.
-	tmp, err := os.CreateTemp(filepath.Dir(c.file), ".2fa.tmp.*")
+	dir := filepath.Dir(c.file)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".2fa.tmp.*")
 	if err != nil {
 		return err
 	}
