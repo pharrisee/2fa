@@ -985,3 +985,63 @@ func TestValidate_CountsValidKeysCorrectly(t *testing.T) {
 	}
 }
 
+func TestEncryptFile_EncryptsPlaintextInPlace(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "keychain")
+	plaintext := []byte("gh 6 JBSWY3DPEHPK3PXP\n")
+	if err := os.WriteFile(f, plaintext, 0600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+
+	changed, err := encryptFile(f, "pw")
+	if err != nil || !changed {
+		t.Fatalf("encryptFile = (%v, %v), want (true, nil)", changed, err)
+	}
+	raw, _ := os.ReadFile(f)
+	if bytes.Contains(raw, []byte("JBSWY3DPEHPK3PXP")) {
+		t.Fatal("secret still present in plaintext on disk")
+	}
+	got, err := decryptData(raw, "pw")
+	if err != nil || !bytes.Equal(got, plaintext) {
+		t.Fatalf("decrypt = (%q, %v), want original plaintext", got, err)
+	}
+
+	t.Setenv("2FA_PASS", "pw")
+	if _, ok := readKeychain(f).keys["gh"]; !ok {
+		t.Error("encrypted keychain no longer readable with 2FA_PASS")
+	}
+}
+
+func TestEncryptFile_AlreadyEncryptedIsNoop(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "keychain")
+	if err := os.WriteFile(f, []byte("gh 6 JBSWY3DPEHPK3PXP\n"), 0600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if _, err := encryptFile(f, "pw"); err != nil {
+		t.Fatalf("first encrypt: %v", err)
+	}
+	before, _ := os.ReadFile(f)
+
+	changed, err := encryptFile(f, "pw")
+	if err != nil || changed {
+		t.Fatalf("encryptFile on encrypted file = (%v, %v), want (false, nil)", changed, err)
+	}
+	after, _ := os.ReadFile(f)
+	if !bytes.Equal(before, after) {
+		t.Error("already-encrypted file was rewritten")
+	}
+}
+
+func TestEncryptFile_RequiresPassphrase(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "keychain")
+	plaintext := []byte("gh 6 JBSWY3DPEHPK3PXP\n")
+	if err := os.WriteFile(f, plaintext, 0600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if _, err := encryptFile(f, ""); err == nil {
+		t.Fatal("expected error without passphrase")
+	}
+	if got, _ := os.ReadFile(f); !bytes.Equal(got, plaintext) {
+		t.Error("file changed despite missing passphrase")
+	}
+}
+

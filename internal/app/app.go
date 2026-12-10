@@ -202,6 +202,23 @@ func Run() {
 				},
 			},
 			{
+				Name:  "encrypt",
+				Usage: "encrypt the plaintext keychain in place (requires 2FA_PASS)",
+				Action: func(_ *cli.Context) error {
+					file := keychainPath()
+					changed, err := encryptFile(file, os.Getenv("2FA_PASS"))
+					if err != nil {
+						return cli.Exit(fmt.Sprintf("encrypt: %v", err), 1)
+					}
+					if !changed {
+						log.Printf("%s is already encrypted", filepath.Base(file))
+						return nil
+					}
+					log.Printf("encrypted %s", filepath.Base(file))
+					return nil
+				},
+			},
+			{
 				Name:  "backup",
 				Usage: "encrypt the keychain into the backup git repo (requires 2FA_PASS)",
 				Action: func(_ *cli.Context) error {

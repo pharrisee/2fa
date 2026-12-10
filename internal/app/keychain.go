@@ -170,6 +170,32 @@ func (c *Keychain) writeFile() error {
 	return nil
 }
 
+// encryptFile encrypts a plaintext keychain in place. It reports whether the
+// file was changed; a file that is already encrypted is left untouched.
+func encryptFile(file, passphrase string) (bool, error) {
+	if passphrase == "" {
+		return false, fmt.Errorf("2FA_PASS must be set")
+	}
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		return false, err
+	}
+	if bytes.HasPrefix(raw, []byte(magicHeader)) {
+		return false, nil
+	}
+	c := &Keychain{
+		file:          file,
+		keys:          make(map[string]Key),
+		useEncryption: true,
+		passphrase:    passphrase,
+		data:          raw,
+	}
+	if err := c.writeFile(); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 func (c *Keychain) list() {
 	names := c.sortedKeyNames()
 	for _, name := range names {
